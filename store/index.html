@@ -1,0 +1,209 @@
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../supabase-client.js"></script>
+<script>
+(function(){
+  const EN = {
+    nav_home:"Home", nav_request:"Start a Project", nav_agency:"SIRB", nav_stores:"SIRB Stores",
+    back:"← All SIRB Stores", loading:"Loading store...", nf_h:"Store Not Found", nf_p:"Check the link or return to SIRB Stores.",
+    direct_wa:"Chat on WhatsApp", nop_h:"Products Coming Soon", nop_p:"No products added yet. Message us on WhatsApp for inquiries.",
+    cart_h:"Shopping Cart 🛒", cart_total:"Total", cust_name:"Your Name (optional)", cust_addr:"City / Address (optional)",
+    wa_checkout:"Order via WhatsApp 💬", f_terms:"Terms", f_priv:"Privacy", f_cook:"Cookies"
+  };
+  const CAT_AR = { watches:"ساعات", perfumes:"عطور", fashion:"أزياء", electronics:"إلكترونيات", other:"أخرى" };
+  const CAT_EN = { watches:"Watches", perfumes:"Perfumes", fashion:"Fashion", electronics:"Electronics", other:"Other" };
+  const AR = {};
+  document.querySelectorAll('[data-t]').forEach(el => { AR[el.dataset.t] = el.textContent; });
+  const doc = document.documentElement;
+  const langBtn = document.getElementById('langBtn');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const isEn = () => doc.lang === 'en';
+  const fmtJod = v => (Number(v) || 0).toFixed(Number(v) % 1 ? 2 : 0) + (isEn() ? ' JOD' : ' د.أ');
+
+  const slugMatch = location.pathname.match(/^\/store\/([a-z0-9-]+)\/?$/);
+  const slug = slugMatch ? slugMatch[1] : (new URLSearchParams(location.search).get('s') || '');
+  let store = null, products = [], cart = new Map();
+
+  function applyLang(l, save) {
+    const en = l === 'en';
+    doc.lang = en ? 'en' : 'ar';
+    doc.dir = en ? 'ltr' : 'rtl';
+    langBtn.textContent = en ? 'AR' : 'EN';
+    document.querySelectorAll('[data-t]').forEach(el => {
+      const k = el.dataset.t;
+      el.textContent = en && EN[k] ? EN[k] : AR[k];
+    });
+    if (save) { try { localStorage.setItem('sirb_lang', en ? 'en' : 'ar'); } catch(e){} }
+    renderStore();
+    renderCart();
+  }
+
+  function renderStore() {
+    if (!store) return;
+    const en = isEn();
+    const sname = store.name_ar;
+    document.title = sname + ' · سِرب';
+    document.getElementById('storeName').textContent = sname;
+    document.getElementById('storeDesc').textContent = store.description_ar || '';
+    document.getElementById('storeCat').textContent = (en ? CAT_EN[store.category] : CAT_AR[store.category]) || store.category;
+    const logo = document.getElementById('storeLogo');
+    logo.innerHTML = store.logo_url ? `<img src="${esc(store.logo_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc((sname || 'س').charAt(0));
+    const waNum = (store.whatsapp || '962789608250').replace(/\D/g, '') || '962789608250';
+    document.getElementById('storeDirectWa').href = `https://wa.me/${waNum}?text=${encodeURIComponent((en ? 'Hi, I am inquiring about ' : 'مرحباً، حابب أستفسر عن متجر ') + sname)}`;
+
+    const grid = document.getElementById('prodGrid');
+    const nop = document.getElementById('noProducts');
+    if (!products.length) { grid.hidden = true; nop.hidden = false; return; }
+    nop.hidden = true; grid.hidden = false;
+    grid.innerHTML = products.map(p => {
+      const pname = p.name_ar;
+      const qty = cart.get(p.id) || 0;
+      const out = !p.in_stock;
+      return `<article class="prod-card" data-pid="${esc(p.id)}">
+        <div class="prod-img">
+          ${p.image_url ? `<img src="${esc(p.image_url)}" alt="${esc(pname)}" loading="lazy">` : `<span style="font-size:38px;color:var(--mint2);font-weight:800">${esc(pname.charAt(0))}</span>`}
+        </div>
+        <div class="prod-body">
+          <h3 style="font-size:18px;color:#fff">${esc(pname)}</h3>
+          ${p.description_ar ? `<p class="prod-desc">${esc(p.description_ar)}</p>` : '<p class="prod-desc"></p>'}
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px">
+            <span class="prod-price">${esc(fmtJod(p.price_jod))}</span>
+            ${out ? `<span class="st-badge st-paused">${en ? 'Out of stock' : 'نفذت الكمية'}</span>` : (
+              qty > 0
+                ? `<div class="qty-ctrl"><button type="button" data-act="dec">−</button><b style="min-width:22px;text-align:center">${qty}</b><button type="button" data-act="inc">+</button></div>`
+                : `<button class="btn btn-mint btn-sm" type="button" data-act="inc">${en ? '+ Add to Cart' : '+ أضف للسلة'}</button>`
+            )}
+          </div>
+        </div>
+      </article>`;
+    }).join('');
+  }
+
+  function renderCart() {
+    let totalCount = 0, totalPrice = 0;
+    const rows = [];
+    cart.forEach((qty, pid) => {
+      const p = products.find(x => x.id === pid);
+      if (!p || qty <= 0) return;
+      totalCount += qty;
+      totalPrice += qty * (Number(p.price_jod) || 0);
+      rows.push(`<div class="cart-item" data-pid="${esc(p.id)}">
+        <div>
+          <strong style="color:#fff;display:block">${esc(p.name_ar)}</strong>
+          <small style="color:var(--gold2)">${esc(fmtJod(p.price_jod))} × ${qty}</small>
+        </div>
+        <div class="qty-ctrl">
+          <button type="button" data-act="dec">−</button>
+          <b>${qty}</b>
+          <button type="button" data-act="inc">+</button>
+        </div>
+      </div>`);
+    });
+    const fab = document.getElementById('cartFab');
+    fab.hidden = totalCount === 0;
+    document.getElementById('cartFabLabel').textContent = isEn() ? `Cart (${totalCount})` : `السلة (${totalCount})`;
+    document.getElementById('cartFabTotal').textContent = fmtJod(totalPrice);
+    document.getElementById('cartTotal').textContent = fmtJod(totalPrice);
+    document.getElementById('cartItems').innerHTML = rows.length ? rows.join('') : `<p style="color:var(--muted);text-align:center;padding:24px">${isEn() ? 'Your cart is empty' : 'السلة فاضية حالياً'}</p>`;
+    document.getElementById('waCheckoutBtn').disabled = totalCount === 0;
+  }
+
+  function adjustQty(pid, delta) {
+    const next = (cart.get(pid) || 0) + delta;
+    if (next <= 0) cart.delete(pid); else cart.set(pid, next);
+    renderStore(); renderCart();
+  }
+
+  document.getElementById('prodGrid').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const card = b.closest('[data-pid]'); if (!card) return;
+    adjustQty(card.dataset.pid, b.dataset.act === 'inc' ? 1 : -1);
+  });
+  document.getElementById('cartItems').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const item = b.closest('[data-pid]'); if (!item) return;
+    adjustQty(item.dataset.pid, b.dataset.act === 'inc' ? 1 : -1);
+  });
+  function toggleCart(open) {
+    document.getElementById('cartBack').hidden = !open;
+    document.getElementById('cartDrawer').hidden = !open;
+  }
+  document.getElementById('cartFab').addEventListener('click', () => toggleCart(true));
+  document.getElementById('closeCart').addEventListener('click', () => toggleCart(false));
+  document.getElementById('cartBack').addEventListener('click', () => toggleCart(false));
+
+  document.getElementById('waCheckoutBtn').addEventListener('click', () => {
+    if (!store || !cart.size) return;
+    const en = isEn();
+    const lines = [en ? `New order from ${store.name_ar} (SIRB Stores):` : `طلب جديد من متجر ${store.name_ar} (متاجر سِرب):`, ''];
+    let total = 0;
+    cart.forEach((qty, pid) => {
+      const p = products.find(x => x.id === pid); if (!p) return;
+      const lineTotal = qty * (Number(p.price_jod) || 0);
+      total += lineTotal;
+      lines.push(`• ${p.name_ar} × ${qty} — ${fmtJod(lineTotal)}`);
+    });
+    lines.push('', (en ? 'Total: ' : 'المجموع: ') + fmtJod(total));
+    const cn = document.getElementById('custName').value.trim();
+    const ca = document.getElementById('custAddr').value.trim();
+    if (cn) lines.push((en ? 'Name: ' : 'الاسم: ') + cn);
+    if (ca) lines.push((en ? 'Address: ' : 'العنوان: ') + ca);
+    const waNum = (store.whatsapp || '962789608250').replace(/\D/g, '') || '962789608250';
+    window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener');
+  });
+
+  langBtn.addEventListener('click', () => applyLang(isEn() ? 'ar' : 'en', true));
+
+  async function loadStoreData() {
+    if (!slug) {
+      document.getElementById('loading').hidden = true;
+      document.getElementById('notFound').hidden = false;
+      return;
+    }
+    try {
+      if (!window.sirbDB) throw new Error('Supabase not ready');
+      const { data: sData, error: sErr } = await window.sirbDB
+        .from('stores')
+        .select('*')
+        .eq('slug', slug)
+        .single();
+      if (sErr || !sData) throw sErr || new Error('Not found');
+
+      const { data: pData } = await window.sirbDB
+        .from('products')
+        .select('*')
+        .eq('store_id', sData.id)
+        .order('created_at', { ascending: false });
+
+      store = {
+        id: sData.id,
+        slug: sData.slug,
+        name_ar: sData.name || '',
+        description_ar: sData.description || '',
+        category: sData.category || 'other',
+        logo_url: sData.logo_url || '',
+        whatsapp: sData.whatsapp || '962789608250'
+      };
+      products = (pData || []).map(p => ({
+        id: p.id,
+        name_ar: p.name || '',
+        description_ar: p.description || '',
+        price_jod: p.price || 0,
+        image_url: p.image_url || '',
+        in_stock: p.in_stock !== false
+      }));
+
+      document.getElementById('loading').hidden = true;
+      document.getElementById('storeView').hidden = false;
+      if (isEn()) applyLang('en', false); else { renderStore(); renderCart(); }
+    } catch (err) {
+      console.error('Store load error:', err);
+      document.getElementById('loading').hidden = true;
+      document.getElementById('notFound').hidden = false;
+    }
+  }
+
+  loadStoreData();
+})();
+</script>
+</body>
+</html>

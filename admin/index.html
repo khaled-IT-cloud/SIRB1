@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>لوحة التحكم | سِرب · SIRB Digital</title>
+  <link rel="icon" href="../img/favicon.png">
+  <link rel="preload" href="../fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./admin.css">
+</head>
+<body>
+
+  <!-- ===== شاشة تسجيل الدخول ===== -->
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div class="login-brand">
+        <svg viewBox="80 110 420 310" aria-hidden="true">
+          <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="190,236 290,132 390,236" stroke="#2dd4bf" stroke-width="40"/>
+            <polyline points="118,392 178,328 238,392" stroke="#14b8a6" stroke-width="32"/>
+            <polyline points="342,392 402,328 462,392" stroke="#99f6e4" stroke-width="32"/>
+          </g>
+        </svg>
+        <h1>سِرب <span>· لوحة التحكم</span></h1>
+      </div>
+      <p class="login-sub">سجّل دخولك بحساب الإدارة لإدارة الطلبات والأعمال والمتاجر.</p>
+
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginEmail">البريد الإلكتروني</label>
+          <input id="loginEmail" type="email" placeholder="admin@sirbdigital.com" required autocomplete="email">
+        </div>
+        <div class="field">
+          <label for="loginPass">كلمة المرور</label>
+          <input id="loginPass" type="password" placeholder="••••••••" required autocomplete="current-password">
+        </div>
+        <button id="loginBtn" type="submit" class="btn btn-primary w-full">دخول للوحة التحكم</button>
+        <div id="loginMsg" class="msg err" hidden></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== لوحة التحكم الرئيسية ===== -->
+  <div id="appView" class="app-shell" hidden>
+    <!-- القائمة الجانبية -->
+    <aside class="sidebar">
+      <div class="side-brand">
+        <svg viewBox="80 110 420 310" aria-hidden="true">
+          <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="190,236 290,132 390,236" stroke="#2dd4bf" stroke-width="40"/>
+            <polyline points="118,392 178,328 238,392" stroke="#14b8a6" stroke-width="32"/>
+            <polyline points="342,392 402,328 462,392" stroke="#99f6e4" stroke-width="32"/>
+          </g>
+        </svg>
+        <div>
+          <strong>سِرب</strong>
+          <small>SIRB Admin</small>
+        </div>
+      </div>
+
+      <nav class="side-nav">
+        <button class="nav-item active" data-tab="overview">نظرة عامة</button>
+        <button class="nav-item" data-tab="requests">طلبات المشاريع <span id="newBadge" class="badge">0</span></button>
+        <button class="nav-item" data-tab="portfolio">معرض الأعمال</button>
+        <button class="nav-item" data-tab="stores">المتاجر والمنتجات</button>
+      </nav>
+
+      <div class="side-foot">
+        <a href="../index.html" target="_blank" class="btn btn-ghost w-full">فتح الموقع</a>
+        <button id="logoutBtn" class="btn btn-danger w-full">تسجيل الخروج</button>
+      </div>
+    </aside>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h2 id="pageTitle">نظرة عامة</h2>
+          <span id="userEmail" class="muted"></span>
+        </div>
+        <button id="refreshBtn" class="btn btn-ghost">تحديث البيانات</button>
+      </header>
+
+      <!-- تبويب: نظرة عامة -->
+      <section id="tab-overview" class="tab-panel active">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span>طلبات جديدة</span>
+            <strong id="statNew">0</strong>
+          </div>
+          <div class="stat-card">
+            <span>إجمالي الطلبات</span>
+            <strong id="statTotalReq">0</strong>
+          </div>
+          <div class="stat-card">
+            <span>أعمال البورتفوليو</span>
+            <strong id="statPortfolio">0</strong>
+          </div>
+          <div class="stat-card">
+            <span>المتاجر النشطة</span>
+            <strong id="statStores">0</strong>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>أحدث الطلبات الواردة</h3>
+          <div id="recentRequests" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- تبويب: طلبات المشاريع -->
+      <section id="tab-requests" class="tab-panel">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>كل طلبات المشاريع</h3>
+            <select id="reqFilter" class="select-sm">
+              <option value="all">كل الحالات</option>
+              <option value="new">جديد</option>
+              <option value="contacted">تم التواصل</option>
+              <option value="in_progress">قيد التنفيذ</option>
+              <option value="completed">مكتمل</option>
+            </select>
+          </div>
+          <div id="requestsTable" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- تبويب: معرض الأعمال -->
+      <section id="tab-portfolio" class="tab-panel">
+        <div class="panel">
+          <h3>إضافة عمل جديد</h3>
+          <form id="portfolioForm" class="grid-form">
+            <input name="title" placeholder="اسم المشروع (مثلاً: متجر العطور)" required>
+            <select name="category" required>
+              <option value="web">موقع / تطبيق ويب</option>
+              <option value="store">متجر إلكتروني</option>
+              <option value="social">سوشال ميديا وريلز</option>
+              <option value="branding">هوية بصرية</option>
+            </select>
+            <input name="project_url" placeholder="رابط المشروع (اختياري)">
+            <input name="image_url" placeholder="رابط الصورة (اختياري)">
+            <textarea name="description" placeholder="وصف مختصر للمشروع..." rows="2" class="span-2"></textarea>
+            <label class="check span-2">
+              <input type="checkbox" name="is_featured"> عرض كمروع مميز في الواجهة
+            </label>
+            <button type="submit" class="btn btn-primary span-2">إضافة العمل</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h3>الأعمال الحالية</h3>
+          <div id="portfolioList" class="cards-grid"></div>
+        </div>
+      </section>
+
+      <!-- تبويب: المتاجر والمنتجات -->
+      <section id="tab-stores" class="tab-panel">
+        <div class="two-col">
+          <div class="panel">
+            <h3>إضافة متجر جديد</h3>
+            <form id="storeForm" class="stack-form">
+              <input name="name" placeholder="اسم المتجر" required>
+              <input name="slug" placeholder="الرابط المختصر بالإنجليزي (مثلاً: watches)" required>
+              <select name="category" required>
+                <option value="watches">ساعات</option>
+                <option value="perfumes">عطور</option>
+                <option value="fashion">أزياء</option>
+                <option value="electronics">إلكترونيات</option>
+              </select>
+              <input name="whatsapp" placeholder="رقم واتساب (مثال: 962789608250)" value="962789608250">
+              <textarea name="description" placeholder="وصف المتجر..." rows="2"></textarea>
+              <button type="submit" class="btn btn-primary">إضافة متجر</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h3>إضافة منتج لمتجر</h3>
+            <form id="productForm" class="stack-form">
+              <select name="store_id" id="productStoreSelect" required>
+                <option value="">اختر المتجر...</option>
+              </select>
+              <input name="name" placeholder="اسم المنتج" required>
+              <input name="price" type="number" step="0.01" placeholder="السعر بالدينار (JOD)" required>
+              <input name="image_url" placeholder="رابط صورة المنتج (اختياري)">
+              <textarea name="description" placeholder="وصف المنتج..." rows="2"></textarea>
+              <button type="submit" class="btn btn-primary">إضافة منتج</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>المتاجر والمنتجات المسجلة</h3>
+          <div id="storesList" class="cards-grid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../supabase-client.js"></script>
+  <script src="./admin.js"></script>
+</body>
+</html>

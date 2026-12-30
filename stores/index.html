@@ -1,0 +1,144 @@
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../supabase-client.js"></script>
+<script>
+(function(){
+  const EN = {
+    doc_title: "SIRB Stores · Curated Online Stores",
+    nav_home: "Home", nav_request: "Start a Project", nav_agency: "SIRB", nav_stores: "SIRB Stores",
+    eyebrow: "Curated by SIRB Digital", h1: "SIRB Stores",
+    lead: "Explore curated online stores under SIRB — filter by category, pick your items, and order directly via WhatsApp.",
+    cat_all: "All", cat_watches: "Watches", cat_perfumes: "Perfumes", cat_fashion: "Fashion", cat_electronics: "Electronics", cat_other: "Other",
+    search_ph: "Search stores...", loading: "Loading stores...",
+    empty_h: "SIRB Stores Coming Soon",
+    empty_p: "Our first SIRB store is on the way — or add your first store anytime from the Admin panel.",
+    empty_wa: "Chat on WhatsApp", empty_ag: "Visit SIRB Agency",
+    nomatch_h: "No stores in this category yet", nomatch_p: "Try switching back to All or searching another term.", reset_btn: "Show All",
+    f_terms: "Terms", f_priv: "Privacy", f_cook: "Cookies", f_loc: "Amman, Jordan"
+  };
+  const CAT_AR = { watches: "ساعات", perfumes: "عطور", fashion: "أزياء", electronics: "إلكترونيات", other: "أخرى" };
+  const CAT_EN = { watches: "Watches", perfumes: "Perfumes", fashion: "Fashion", electronics: "Electronics", other: "Other" };
+  const AR = {};
+  document.querySelectorAll('[data-t]').forEach(el => { AR[el.dataset.t] = el.textContent; });
+  const arTitle = document.title;
+  const doc = document.documentElement;
+  const langBtn = document.getElementById('langBtn');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  let stores = [], activeCat = 'all', q = '';
+
+  function isEn() { return doc.lang === 'en'; }
+  function applyLang(l, save) {
+    const en = l === 'en';
+    doc.lang = en ? 'en' : 'ar';
+    doc.dir = en ? 'ltr' : 'rtl';
+    document.title = en ? EN.doc_title : arTitle;
+    langBtn.textContent = en ? 'AR' : 'EN';
+    document.querySelectorAll('[data-t]').forEach(el => {
+      const k = el.dataset.t;
+      el.textContent = en && EN[k] ? EN[k] : AR[k];
+    });
+    const si = document.getElementById('searchInp');
+    si.placeholder = en ? EN.search_ph : 'ابحث عن متجر...';
+    if (save) { try { localStorage.setItem('sirb_lang', en ? 'en' : 'ar'); } catch(e){} }
+    render();
+  }
+
+  function render() {
+    const grid = document.getElementById('storeGrid');
+    const empty = document.getElementById('emptyState');
+    const noMatch = document.getElementById('noMatchState');
+    if (!stores.length) {
+      grid.hidden = true; noMatch.hidden = true; empty.hidden = false; return;
+    }
+    empty.hidden = true;
+    const ql = q.trim().toLowerCase();
+    const list = stores.filter(s => {
+      if (activeCat !== 'all' && s.category !== activeCat) return false;
+      if (ql) {
+        const hay = `${s.name_ar} ${s.description_ar}`.toLowerCase();
+        if (!hay.includes(ql)) return false;
+      }
+      return true;
+    });
+    if (!list.length) {
+      grid.hidden = true; noMatch.hidden = false; return;
+    }
+    noMatch.hidden = true; grid.hidden = false;
+    const en = isEn();
+    grid.innerHTML = list.map(s => {
+      const name = s.name_ar;
+      const desc = s.description_ar || (en ? 'Curated SIRB specialty store.' : 'متجر متخصص ضمن منظومة سِرب.');
+      const catLabel = (en ? CAT_EN[s.category] : CAT_AR[s.category]) || s.category;
+      const href = '../store/index.html?s=' + encodeURIComponent(s.slug);
+      const cta = en ? 'Shop Now →' : 'تصفّح المنتجات ←';
+      const countTxt = en ? `${s.product_count || 0} items` : `${s.product_count || 0} منتج`;
+      const mono = (name || 'س').trim().charAt(0);
+      return `<a class="store-card" href="${esc(href)}">
+        <div class="store-cover">
+          ${s.logo_url ? `<img class="cover-img" src="${esc(s.logo_url)}" alt="${esc(name)}" loading="lazy">` : `<div class="store-mono">${esc(mono)}</div>`}
+          <span class="store-cat-pill">${esc(catLabel)}</span>
+        </div>
+        <div class="store-body">
+          <h3>${esc(name)}</h3>
+          <p>${esc(desc)}</p>
+          <div class="store-foot">
+            <span style="color:var(--muted);font-weight:600">${esc(catLabel)} · ${esc(countTxt)}</span>
+            <span>${esc(cta)}</span>
+          </div>
+        </div>
+      </a>`;
+    }).join('');
+  }
+
+  document.getElementById('catBar').addEventListener('click', e => {
+    const b = e.target.closest('.chip-btn'); if (!b) return;
+    activeCat = b.dataset.cat;
+    document.querySelectorAll('#catBar .chip-btn').forEach(x => x.classList.toggle('on', x === b));
+    render();
+  });
+  document.getElementById('searchInp').addEventListener('input', e => { q = e.target.value; render(); });
+  document.getElementById('resetFilterBtn').addEventListener('click', () => {
+    activeCat = 'all'; q = ''; document.getElementById('searchInp').value = '';
+    document.querySelectorAll('#catBar .chip-btn').forEach(x => x.classList.toggle('on', x.dataset.cat === 'all'));
+    render();
+  });
+  langBtn.addEventListener('click', () => applyLang(isEn() ? 'ar' : 'en', true));
+
+  async function loadStores() {
+    try {
+      if (!window.sirbDB) throw new Error('Supabase not ready');
+      const [{ data: storeRows, error: sErr }, { data: prodRows }] = await Promise.all([
+        window.sirbDB.from('stores').select('*').eq('is_active', true).order('created_at', { ascending: false }),
+        window.sirbDB.from('products').select('id, store_id')
+      ]);
+      if (sErr) throw sErr;
+
+      const countMap = {};
+      (prodRows || []).forEach(p => {
+        countMap[p.store_id] = (countMap[p.store_id] || 0) + 1;
+      });
+
+      stores = (storeRows || []).map(s => ({
+        id: s.id,
+        slug: s.slug,
+        name_ar: s.name || '',
+        description_ar: s.description || '',
+        category: s.category || 'other',
+        logo_url: s.logo_url || '',
+        whatsapp: s.whatsapp || '962789608250',
+        product_count: countMap[s.id] || 0
+      }));
+    } catch (err) {
+      console.error('Stores load error:', err);
+      stores = [];
+    } finally {
+      document.getElementById('loading').hidden = true;
+      if (isEn()) applyLang('en', false); else render();
+    }
+  }
+
+  loadStores();
+})();
+</script>
+</body>
+</html>
