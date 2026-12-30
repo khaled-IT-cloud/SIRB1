@@ -228,3 +228,6 @@ th { color: var(--muted); font-weight: 700; }
   .two-col, .grid-form { grid-template-columns: 1fr; }
   .span-2 { grid-column: auto; }
 }
+[hidden] {
+  display: none !important;
+}
