@@ -228,3 +228,32 @@ th { color: var(--muted); font-weight: 700; }
   .two-col, .grid-form { grid-template-columns: 1fr; }
   .span-2 { grid-column: auto; }
 }
+/* ===== إضافات المرحلة 2: المالية، الفواتير، CRM ===== */
+.stats-grid .stat-card strong.in { color: #34d399; }
+.stats-grid .stat-card strong.out { color: #f87171; }
+.stats-grid .stat-card strong.gold { color: var(--gold); }
+
+.pill {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.pill-in { background: rgba(52, 211, 153, 0.15); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.35); }
+.pill-out { background: rgba(248, 113, 113, 0.15); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.35); }
+.pill-role { background: rgba(45, 212, 191, 0.14); color: var(--mint); border: 1px solid var(--border); font-size: 0.74rem; padding: 2px 8px; border-radius: 999px; margin-right: 6px; }
+
+.rules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+.rule-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+.rule-box h4 { margin: 0 0 8px; color: var(--mint); font-size: 0.98rem; }
+.rule-box ul { margin: 0; padding-right: 18px; color: var(--muted); font-size: 0.86rem; line-height: 1.7; }

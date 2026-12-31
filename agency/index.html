@@ -29,6 +29,33 @@
 </script>
 <link rel="icon" href="../img/favicon.png">
 <link rel="modulepreload" href="../vendor/hero3d.js">
+<style>
+  /* منع التمرير الأفقي في صفحة الوكالة على الموبايل */
+  html, body {
+    overflow-x: clip !important;
+    max-width: 100vw !important;
+  }
+
+  /* تأمين قسم الأسئلة الشائعة وقسم التواصل والفوتر */
+  #faq, #contact, .foot {
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
+  /* منع عنصر الكرة ثلاثية الأبعاد في قسم التواصل من توسيع الصفحة */
+  #contact .globe3d,
+  #contact .globe3d canvas {
+    max-width: 100% !important;
+    overflow: hidden;
+  }
+
+  /* رفع إشعار الكوكيز شوي على الموبايل عشان ما يتداخل مع شارة Netlify */
+  @media (max-width: 768px) {
+    #sirbNotice, .cookie-notice, .notice-bar {
+      bottom: 58px !important;
+    }
+  }
+</style>
 </head>
 <body>
 <a class="skip" href="#main" data-i18n="skip">تخطَّ للمحتوى</a>

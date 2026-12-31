@@ -63,6 +63,11 @@
         <button class="nav-item" data-tab="requests">طلبات المشاريع <span id="newBadge" class="badge">0</span></button>
         <button class="nav-item" data-tab="portfolio">معرض الأعمال</button>
         <button class="nav-item" data-tab="stores">المتاجر والمنتجات</button>
+        <button class="nav-item admin-only" data-tab="finance">المالية والحصص</button>
+        <button class="nav-item admin-only" data-tab="docs">الفواتير والعروض</button>
+        <button class="nav-item" data-tab="crm">العملاء المحتملين (CRM)</button>
+        <button class="nav-item admin-only" data-tab="activity">سجل النشاطات</button>
+        <button class="nav-item" data-tab="rules">القوانين والسياسات</button>
       </nav>
 
       <div class="side-foot">
@@ -128,7 +133,7 @@
       <!-- تبويب: معرض الأعمال -->
       <section id="tab-portfolio" class="tab-panel">
         <div class="panel">
-          <h3>إضافة عمل جديد</h3>
+          <h3>إضافة / تعديل عمل</h3>
           <form id="portfolioForm" class="grid-form">
             <input name="title" placeholder="اسم المشروع (مثلاً: متجر العطور)" required>
             <select name="category" required>
@@ -139,11 +144,12 @@
             </select>
             <input name="project_url" placeholder="رابط المشروع (اختياري)">
             <input name="image_url" placeholder="رابط الصورة (اختياري)">
+            <input type="file" id="portfolioImgFile" accept="image/*" class="span-2">
             <textarea name="description" placeholder="وصف مختصر للمشروع..." rows="2" class="span-2"></textarea>
             <label class="check span-2">
-              <input type="checkbox" name="is_featured"> عرض كمروع مميز في الواجهة
+              <input type="checkbox" name="is_featured"> عرض كمشروع مميز في الواجهة
             </label>
-            <button type="submit" class="btn btn-primary span-2">إضافة العمل</button>
+            <button type="submit" class="btn btn-primary span-2">حفظ العمل</button>
           </form>
         </div>
 
@@ -157,7 +163,7 @@
       <section id="tab-stores" class="tab-panel">
         <div class="two-col">
           <div class="panel">
-            <h3>إضافة متجر جديد</h3>
+            <h3>إضافة / تعديل متجر</h3>
             <form id="storeForm" class="stack-form">
               <input name="name" placeholder="اسم المتجر" required>
               <input name="slug" placeholder="الرابط المختصر بالإنجليزي (مثلاً: watches)" required>
@@ -169,12 +175,12 @@
               </select>
               <input name="whatsapp" placeholder="رقم واتساب (مثال: 962789608250)" value="962789608250">
               <textarea name="description" placeholder="وصف المتجر..." rows="2"></textarea>
-              <button type="submit" class="btn btn-primary">إضافة متجر</button>
+              <button type="submit" class="btn btn-primary">حفظ المتجر</button>
             </form>
           </div>
 
           <div class="panel">
-            <h3>إضافة منتج لمتجر</h3>
+            <h3>إضافة / تعديل منتج</h3>
             <form id="productForm" class="stack-form">
               <select name="store_id" id="productStoreSelect" required>
                 <option value="">اختر المتجر...</option>
@@ -182,8 +188,9 @@
               <input name="name" placeholder="اسم المنتج" required>
               <input name="price" type="number" step="0.01" placeholder="السعر بالدينار (JOD)" required>
               <input name="image_url" placeholder="رابط صورة المنتج (اختياري)">
+              <input type="file" id="productImgFile" accept="image/*">
               <textarea name="description" placeholder="وصف المنتج..." rows="2"></textarea>
-              <button type="submit" class="btn btn-primary">إضافة منتج</button>
+              <button type="submit" class="btn btn-primary">حفظ المنتج</button>
             </form>
           </div>
         </div>
@@ -191,6 +198,191 @@
         <div class="panel">
           <h3>المتاجر والمنتجات المسجلة</h3>
           <div id="storesList" class="cards-grid"></div>
+        </div>
+      </section>
+
+      <!-- تبويب: المالية والحصص -->
+      <section id="tab-finance" class="tab-panel">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span>إجمالي الداخل (د.أ)</span>
+            <strong id="finIn" class="in">0.00</strong>
+          </div>
+          <div class="stat-card">
+            <span>إجمالي الطالع (د.أ)</span>
+            <strong id="finOut" class="out">0.00</strong>
+          </div>
+          <div class="stat-card">
+            <span>صافي الرصيد (د.أ)</span>
+            <strong id="finNet">0.00</strong>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <h3>تسجيل حركة في دفتر الحسابات</h3>
+            <form id="ledgerForm" class="stack-form">
+              <div class="grid-form">
+                <input name="entry_date" type="date" required>
+                <select name="direction" required>
+                  <option value="in">داخل (إيراد / دفعة)</option>
+                  <option value="out">طالع (مصروف)</option>
+                </select>
+              </div>
+              <div class="grid-form">
+                <input name="category" placeholder="التصنيف (إعلانات، دفعة مشروع، أدوات...)" required>
+                <input name="amount" type="number" step="0.01" placeholder="المبلغ (د.أ)" required>
+              </div>
+              <div class="grid-form">
+                <input name="party_name" placeholder="الزبون / الشريك / المورد">
+                <select name="payment_method">
+                  <option value="cliq">كليك CliQ</option>
+                  <option value="cash">نقداً</option>
+                  <option value="bank_transfer">تحويل بنكي</option>
+                  <option value="card">بطاقة</option>
+                </select>
+              </div>
+              <input name="notes" placeholder="ملاحظة (اختياري)">
+              <button type="submit" class="btn btn-primary">حفظ الحركة</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h3>تحديث مساهمة وحصة جهد الشركاء</h3>
+            <form id="equityForm" class="stack-form">
+              <select name="partner_name" required>
+                <option value="خالد">خالد</option>
+                <option value="خليل">خليل</option>
+              </select>
+              <div class="grid-form">
+                <input name="capital_contribution" type="number" step="0.01" placeholder="المساهمة برأس المال (د.أ)" required>
+                <input name="effort_share_percent" type="number" step="0.01" placeholder="حصة الجهد (%)" required>
+              </div>
+              <input name="role_description" placeholder="الدور والمسؤوليات (اختياري)">
+              <button type="submit" class="btn btn-primary">تحديث حصة الشريك</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>جدول حصص الشركاء النهائية (خالد وخليل)</h3>
+          <div id="equityTable" class="table-wrap"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>سجل دفتر الحسابات</h3>
+            <button type="button" id="exportLedgerBtn" class="btn btn-ghost btn-sm">تصدير Excel (CSV)</button>
+          </div>
+          <div id="ledgerTable" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- تبويب: الفواتير وعروض الأسعار -->
+      <section id="tab-docs" class="tab-panel">
+        <div class="panel">
+          <h3>إنشاء عرض سعر أو فاتورة جديدة</h3>
+          <form id="docForm" class="grid-form">
+            <select name="doc_type" required>
+              <option value="quote">عرض سعر (Quotation)</option>
+              <option value="invoice">فاتورة (Invoice)</option>
+            </select>
+            <input name="client_name" placeholder="اسم العميل / المحل" required>
+            <input name="client_phone" placeholder="رقم هاتف العميل">
+            <input name="service_name" placeholder="الخدمة (مثال: متجر إلكتروني + إدارة سوشال)" required>
+            <input name="amount" type="number" step="0.01" placeholder="المبلغ الإجمالي (د.أ)" required>
+            <input name="discount" type="number" step="0.01" value="0" placeholder="الخصم (د.أ)">
+            <input name="deposit_or_paid" type="number" step="0.01" value="0" placeholder="الدفعة المقدمة / المدفوع (د.أ)">
+            <input name="due_date" type="date">
+            <textarea name="service_desc" placeholder="وصف وتفاصيل الباقة أو البنود..." rows="2" class="span-2"></textarea>
+            <button type="submit" class="btn btn-primary span-2">حفظ وإنشاء المستند</button>
+          </form>
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <h3>عروض الأسعار</h3>
+            <div id="quotesTable" class="table-wrap"></div>
+          </div>
+          <div class="panel">
+            <h3>الفواتير</h3>
+            <div id="invoicesTable" class="table-wrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- تبويب: الـ CRM -->
+      <section id="tab-crm" class="tab-panel">
+        <div class="panel">
+          <h3>إضافة محل / عميل محتمل جديد</h3>
+          <form id="crmForm" class="grid-form">
+            <input name="business_name" placeholder="اسم المحل" required>
+            <input name="category" placeholder="التصنيف (مطعم، صالون، عطور...)">
+            <input name="phone" placeholder="رقم الهاتف">
+            <input name="location" placeholder="المنطقة (عمّان، الزرقاء...)">
+            <input name="weakness" placeholder="نقطة الضعف الحالية">
+            <input name="proposed_offer" placeholder="العرض المقترح">
+            <input name="next_followup_date" type="date">
+            <select name="status">
+              <option value="new">جديد</option>
+              <option value="contacted">تم التواصل</option>
+              <option value="replied">رد</option>
+              <option value="meeting">اجتماع</option>
+              <option value="quoted">عرض سعر</option>
+              <option value="won">زبون</option>
+              <option value="rejected">رفض</option>
+            </select>
+            <button type="submit" class="btn btn-primary span-2">إضافة للـ CRM</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>قائمة المحلات المستهدفة</h3>
+            <button type="button" id="exportCrmBtn" class="btn btn-ghost btn-sm">تصدير Excel (CSV)</button>
+          </div>
+          <div id="crmTable" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- تبويب: سجل النشاطات -->
+      <section id="tab-activity" class="tab-panel">
+        <div class="panel">
+          <h3>سجل النشاطات (آخر 100 عملية)</h3>
+          <div id="activityTable" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- تبويب: القوانين والسياسات -->
+      <section id="tab-rules" class="tab-panel">
+        <div class="panel">
+          <h3>المرجع السريع لقوانين وسياسات سِرب</h3>
+          <div class="rules-grid">
+            <div class="rule-box">
+              <h4>المالية والصرف</h4>
+              <ul>
+                <li>كل دخل الوكالة بيدخل على حساب الوكالة فقط.</li>
+                <li>أي مصروف لازم يكون إله فاتورة أو إيصال ويتسجل بنفس اليوم.</li>
+                <li>ممنوع الصرف الشخصي أو سحب سلفة بدون موافقة الشركاء.</li>
+              </ul>
+            </div>
+            <div class="rule-box">
+              <h4>التعامل مع العملاء</h4>
+              <ul>
+                <li>الشغل ما بيبلش إلا بعد استلام الدفعة المقدمة وتوقيع العقد.</li>
+                <li>ميزانية الإعلانات منفصلة وتندفع مباشرة للمنصة من الزبون.</li>
+                <li>الملفات النهائية ونقل الموقع بعد الدفع الكامل فقط.</li>
+              </ul>
+            </div>
+            <div class="rule-box">
+              <h4>الجودة والسرية</h4>
+              <ul>
+                <li>كل شغل بيراجعه شريك ثاني قبل التسليم للزبون.</li>
+                <li>بيانات الزبائن والأسعار وكلمات السر سرية خلال وبعد العقد.</li>
+                <li>تفعيل التحقق بخطوتين (2FA) على كل الحسابات المهمة.</li>
+              </ul>
+            </div>
+          </div>
         </div>
       </section>
     </main>
