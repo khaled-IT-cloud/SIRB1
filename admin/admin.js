@@ -802,3 +802,15 @@
 
   init();
 })();
+// إظهار / إخفاء كلمة المرور
+  const togglePassBtn = document.getElementById("togglePassBtn");
+  const loginPassInput = document.getElementById("loginPass");
+  const eyeOpen = document.getElementById("eyeOpen");
+  const eyeClosed = document.getElementById("eyeClosed");
+
+  togglePassBtn?.addEventListener("click", () => {
+    const isPassword = loginPassInput.type === "password";
+    loginPassInput.type = isPassword ? "text" : "password";
+    eyeOpen.hidden = isPassword;
+    eyeClosed.hidden = !isPassword;
+  });
